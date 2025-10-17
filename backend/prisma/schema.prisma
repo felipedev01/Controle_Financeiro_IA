@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CAMADA 1 - Schema Simplificado (OAuth)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Usuário criado via OAuth
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String        // Senha bcrypt (login OAuth)
+  oauthSub     String        @unique // JWT subject (user ID do OAuth)
+  createdAt    DateTime      @default(now())
+  
+  // Relacionamentos
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+// Transação com campos essenciais
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Float    // Valor estruturado para cálculos
+  description String   // Texto livre: "Supermercado", "Padaria", etc
+  date        DateTime // Data estruturada para filtros
+  createdAt   DateTime @default(now())
+  
+  // Relacionamentos
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+  @@index([userId])
+  @@index([date])
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// NOTAS CAMADA 1:
+// - OAuth ready: campo oauthSub para mapear JWT subject
+// - Multi-usuário: Cada usuário se registra via OAuth
+// - SEM type (expense/income) - só despesas
+// - SEM category (descrição livre)
+// - SEM updatedAt (não tem edição ainda)
+// - SEM tabela Category (não gerencia categorias)
+// - Abordagem híbrida: amount e date estruturados, description livre
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
